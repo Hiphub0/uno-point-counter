@@ -1,0 +1,392 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { max-width: 400px; margin: 0 auto; padding: 12px; }
+  .header { text-align: center; padding: 16px 0 12px; }
+  .header h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); letter-spacing: -0.5px; }
+  .header p { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+  .camera-zone { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; position: relative; margin-bottom: 12px; }
+  #video { width: 100%; display: block; border-radius: var(--border-radius-lg); max-height: 260px; object-fit: cover; }
+  #canvas { display: none; }
+  #preview-img { width: 100%; display: none; border-radius: var(--border-radius-lg); max-height: 260px; object-fit: cover; }
+  .camera-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; gap: 10px; }
+  .camera-placeholder i { font-size: 40px; color: var(--color-text-tertiary); }
+  .camera-placeholder p { font-size: 14px; color: var(--color-text-secondary); text-align: center; padding: 0 24px; }
+  .cam-overlay { position: absolute; bottom: 10px; right: 10px; display: flex; gap: 8px; }
+  .cam-btn { background: rgba(0,0,0,0.55); border: none; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; font-size: 20px; }
+  .cam-btn:active { transform: scale(0.93); }
+  .btn-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .btn-primary { flex: 1; padding: 11px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-accent { background: #E24B4A; border-color: #E24B4A; color: #fff; }
+  .result-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 12px; }
+  .result-card h3 { font-size: 13px; color: var(--color-text-secondary); font-weight: 400; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .cards-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .card-chip { padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 500; border: 1.5px solid transparent; display: flex; align-items: center; gap: 4px; }
+  .card-red { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+  .card-blue { background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+  .card-green { background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+  .card-yellow { background: #FAEEDA; color: #854F0B; border-color: #EF9F27; }
+  .card-special { background: #EEEDFE; color: #534AB7; border-color: #AFA9EC; }
+  .total-row { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); }
+  .total-row span { font-size: 14px; color: var(--color-text-secondary); }
+  .total-pts { font-size: 28px; font-weight: 500; color: var(--color-text-primary); }
+  .players-section { margin-bottom: 12px; }
+  .players-section h3 { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px; font-weight: 400; }
+  .player-row { display: flex; align-items: center; gap: 10px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; margin-bottom: 6px; }
+  .player-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; }
+  .player-name { flex: 1; font-size: 14px; color: var(--color-text-primary); }
+  .player-score { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .player-add { display: flex; align-items: center; gap: 4px; }
+  .mini-btn { width: 28px; height: 28px; border: 0.5px solid var(--color-border-secondary); border-radius: 50%; background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .add-player-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .add-player-row input { flex: 1; padding: 9px 12px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; }
+  .status-bar { font-size: 12px; color: var(--color-text-secondary); text-align: center; padding: 6px; min-height: 24px; }
+  .loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px; color: var(--color-text-secondary); font-size: 14px; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--color-border-tertiary); border-top-color: #E24B4A; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .manual-input { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .manual-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .manual-card label { font-size: 11px; color: var(--color-text-secondary); }
+  .manual-card select { font-size: 13px; border: none; background: transparent; color: var(--color-text-primary); width: 100%; text-align: center; cursor: pointer; }
+  .section-tabs { display: flex; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 12px; }
+  .tab { flex: 1; padding: 10px; text-align: center; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: #E24B4A; border-bottom-color: #E24B4A; font-weight: 500; }
+  #scan-panel, #players-panel, #history-panel { display: none; }
+  #scan-panel.active, #players-panel.active, #history-panel.active { display: block; }
+  .history-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .history-item:last-child { border-bottom: none; }
+  .winner-badge { display: inline-flex; align-items: center; gap: 4px; background: #FAEEDA; color: #854F0B; border-radius: 20px; padding: 3px 8px; font-size: 11px; font-weight: 500; }
+  .file-input { display: none; }
+</style>
+
+<div class="app">
+  <h2 class="sr-only">Compteur de points UNO avec reconnaissance des cartes par photo</h2>
+  <div class="header">
+    <h1>🃏 UNO Points</h1>
+    <p>Photographiez vos cartes pour compter les points</p>
+  </div>
+
+  <div class="section-tabs">
+    <div class="tab active" onclick="showTab('scan')"><i class="ti ti-camera" aria-hidden="true"></i> Scanner</div>
+    <div class="tab" onclick="showTab('players')"><i class="ti ti-users" aria-hidden="true"></i> Joueurs</div>
+    <div class="tab" onclick="showTab('history')"><i class="ti ti-history" aria-hidden="true"></i> Historique</div>
+  </div>
+
+  <div id="scan-panel" class="active">
+    <div class="camera-zone">
+      <video id="video" autoplay playsinline></video>
+      <img id="preview-img" alt="Aperçu" />
+      <div id="cam-placeholder" class="camera-placeholder">
+        <i class="ti ti-camera-off" aria-hidden="true"></i>
+        <p>Appuyez sur "Caméra" pour scanner vos cartes UNO</p>
+      </div>
+      <div class="cam-overlay" id="cam-overlay" style="display:none">
+        <button class="cam-btn" onclick="takePhoto()" aria-label="Prendre photo"><i class="ti ti-camera" aria-hidden="true"></i></button>
+        <button class="cam-btn" onclick="stopCamera()" aria-label="Arrêter"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="startCamera()"><i class="ti ti-camera" aria-hidden="true"></i> Caméra</button>
+      <button class="btn-primary" onclick="document.getElementById('file-input').click()"><i class="ti ti-photo" aria-hidden="true"></i> Galerie</button>
+      <input type="file" id="file-input" class="file-input" accept="image/*" onchange="handleFile(event)" />
+    </div>
+
+    <div id="status-bar" class="status-bar"></div>
+    <div id="loading-zone" style="display:none" class="loading"><div class="spinner"></div> Analyse des cartes en cours…</div>
+
+    <div id="result-zone" style="display:none">
+      <div class="result-card">
+        <h3><i class="ti ti-cards" aria-hidden="true"></i> Cartes détectées</h3>
+        <div id="cards-grid" class="cards-grid"></div>
+        <div class="total-row">
+          <span>Total de la main</span>
+          <span class="total-pts" id="total-pts">0</span>
+        </div>
+      </div>
+      <div id="assign-zone" class="result-card" style="display:none">
+        <h3><i class="ti ti-user-check" aria-hidden="true"></i> Attribuer à un joueur</h3>
+        <div id="assign-btns" class="btn-row" style="flex-wrap:wrap;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="players-panel">
+    <div class="add-player-row">
+      <input type="text" id="player-name-input" placeholder="Nom du joueur…" maxlength="20" onkeydown="if(event.key==='Enter')addPlayer()" />
+      <button class="btn-primary btn-accent" onclick="addPlayer()" style="flex:0;padding:9px 14px"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+    <div class="players-section">
+      <h3><i class="ti ti-trophy" aria-hidden="true"></i> Scores</h3>
+      <div id="players-list"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="resetScores()" style="flex:1"><i class="ti ti-refresh" aria-hidden="true"></i> Reset scores</button>
+      <button class="btn-primary" onclick="finishRound()" style="flex:1;background:#EAF3DE;border-color:#97C459;color:#3B6D11"><i class="ti ti-flag" aria-hidden="true"></i> Fin de manche</button>
+    </div>
+  </div>
+
+  <div id="history-panel">
+    <div id="history-list" style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;"></div>
+    <div id="history-empty" style="text-align:center;padding:40px;color:var(--color-text-secondary);font-size:14px;display:none"><i class="ti ti-history" style="font-size:32px;display:block;margin-bottom:8px" aria-hidden="true"></i>Aucun historique</div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#E24B4A','#185FA5','#3B6D11','#854F0B','#534AB7'];
+const BG_COLORS = ['#FCEBEB','#E6F1FB','#EAF3DE','#FAEEDA','#EEEDFE'];
+let players = JSON.parse(localStorage.getItem('uno_players') || '[]');
+let history = JSON.parse(localStorage.getItem('uno_history') || '[]');
+let stream = null;
+let lastPoints = 0;
+let lastCards = [];
+
+function showTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['scan','players','history'][i]===tab));
+  ['scan-panel','players-panel','history-panel'].forEach(p => document.getElementById(p).classList.toggle('active', p===tab+'-panel'));
+  if(tab==='players') renderPlayers();
+  if(tab==='history') renderHistory();
+}
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const video = document.getElementById('video');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('preview-img').style.display = 'none';
+    document.getElementById('cam-placeholder').style.display = 'none';
+    document.getElementById('cam-overlay').style.display = 'flex';
+    setStatus('Caméra activée — cadrez vos cartes et prenez une photo');
+  } catch(e) {
+    setStatus('Caméra non disponible — utilisez la galerie');
+  }
+}
+
+function stopCamera() {
+  if(stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const video = document.getElementById('video');
+  video.srcObject = null;
+  video.style.display = 'none';
+  document.getElementById('cam-overlay').style.display = 'none';
+  document.getElementById('cam-placeholder').style.display = 'flex';
+}
+
+function takePhoto() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  stopCamera();
+  const img = document.getElementById('preview-img');
+  img.src = canvas.toDataURL('image/jpeg', 0.85);
+  img.style.display = 'block';
+  document.getElementById('cam-placeholder').style.display = 'none';
+  analyzeImage(canvas.toDataURL('image/jpeg', 0.85));
+}
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById('preview-img');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    document.getElementById('cam-placeholder').style.display = 'none';
+    document.getElementById('video').style.display = 'none';
+    document.getElementById('cam-overlay').style.display = 'none';
+    analyzeImage(ev.target.result);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function analyzeImage(base64) {
+  document.getElementById('loading-zone').style.display = 'flex';
+  document.getElementById('result-zone').style.display = 'none';
+  setStatus('');
+  const b64 = base64.split(',')[1];
+  const mediaType = base64.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } },
+            { type: 'text', text: `Analyse ces cartes UNO et retourne UNIQUEMENT un JSON valide, sans texte avant ou après, sans balises markdown.
+
+Format attendu:
+{"cards":[{"label":"5 Rouge","color":"red","value":5},{"label":"Draw Two Bleu","color":"blue","value":20}],"total":25}
+
+Règles de valeurs UNO:
+- Cartes numérotées 0-9: valeur = le chiffre
+- Skip, Reverse, Draw Two: 20 points
+- Wild, Wild Draw Four: 50 points
+- Couleurs: red, blue, green, yellow, wild
+- Si aucune carte UNO visible, retourne {"cards":[],"total":0,"error":"Aucune carte UNO détectée"}
+
+Analyse chaque carte UNO visible dans l'image. Réponds UNIQUEMENT avec le JSON.` }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text||'').join('').trim();
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      throw new Error('Réponse invalide');
+    }
+    document.getElementById('loading-zone').style.display = 'none';
+    if(parsed.error || !parsed.cards || parsed.cards.length === 0) {
+      setStatus(parsed.error || 'Aucune carte UNO détectée dans l\'image');
+      return;
+    }
+    showResult(parsed);
+  } catch(e) {
+    document.getElementById('loading-zone').style.display = 'none';
+    setStatus('Erreur d\'analyse — vérifiez votre connexion');
+  }
+}
+
+function showResult(data) {
+  lastCards = data.cards;
+  lastPoints = data.total;
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  data.cards.forEach(c => {
+    const chip = document.createElement('div');
+    const cls = c.color==='red'?'card-red':c.color==='blue'?'card-blue':c.color==='green'?'card-green':c.color==='yellow'?'card-yellow':'card-special';
+    chip.className = 'card-chip ' + cls;
+    chip.innerHTML = `<span>${c.label}</span><strong>${c.value}</strong>`;
+    grid.appendChild(chip);
+  });
+  document.getElementById('total-pts').textContent = data.total;
+  document.getElementById('result-zone').style.display = 'block';
+  if(players.length > 0) {
+    const az = document.getElementById('assign-zone');
+    const ab = document.getElementById('assign-btns');
+    az.style.display = 'block';
+    ab.innerHTML = '';
+    players.forEach((p,i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary';
+      btn.style.background = BG_COLORS[i%5];
+      btn.style.borderColor = COLORS[i%5];
+      btn.style.color = COLORS[i%5];
+      btn.innerHTML = `${p.name} <strong>+${data.total}</strong>`;
+      btn.onclick = () => assignTo(i);
+      ab.appendChild(btn);
+    });
+  }
+  setStatus(`${data.cards.length} carte${data.cards.length>1?'s':''} détectée${data.cards.length>1?'s':''}`);
+}
+
+function assignTo(idx) {
+  players[idx].score += lastPoints;
+  savePlayers();
+  renderPlayers();
+  document.getElementById('assign-zone').style.display = 'none';
+  setStatus(`${lastPoints} pts ajoutés à ${players[idx].name} ✓`);
+}
+
+function addPlayer() {
+  const inp = document.getElementById('player-name-input');
+  const name = inp.value.trim();
+  if(!name) return;
+  players.push({ name, score: 0 });
+  savePlayers();
+  inp.value = '';
+  renderPlayers();
+}
+
+function renderPlayers() {
+  const list = document.getElementById('players-list');
+  if(players.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--color-text-secondary);font-size:14px">Ajoutez des joueurs pour suivre les scores</div>';
+    return;
+  }
+  const sorted = [...players].map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score);
+  list.innerHTML = sorted.map((p,rank) => `
+    <div class="player-row">
+      <div class="player-avatar" style="background:${BG_COLORS[p.idx%5]};color:${COLORS[p.idx%5]}">${rank===0?'🏆':p.name[0].toUpperCase()}</div>
+      <span class="player-name">${p.name}</span>
+      <div class="player-add">
+        <button class="mini-btn" onclick="adjustScore(${p.idx},-10)" aria-label="Retirer 10">−</button>
+        <span class="player-score" style="color:${COLORS[p.idx%5]};min-width:40px;text-align:center">${p.score}</span>
+        <button class="mini-btn" onclick="adjustScore(${p.idx},10)" aria-label="Ajouter 10">+</button>
+        <button class="mini-btn" onclick="removePlayer(${p.idx})" aria-label="Supprimer" style="margin-left:4px;color:#E24B4A"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function adjustScore(idx, delta) {
+  players[idx].score = Math.max(0, players[idx].score + delta);
+  savePlayers();
+  renderPlayers();
+}
+
+function removePlayer(idx) {
+  players.splice(idx, 1);
+  savePlayers();
+  renderPlayers();
+}
+
+function resetScores() {
+  if(!confirm('Remettre tous les scores à zéro ?')) return;
+  players.forEach(p => p.score = 0);
+  savePlayers();
+  renderPlayers();
+}
+
+function finishRound() {
+  if(players.length === 0) return;
+  const sorted = [...players].sort((a,b)=>b.score-a.score);
+  const entry = { date: new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), results: sorted.map(p=>({name:p.name,score:p.score})) };
+  history.unshift(entry);
+  if(history.length > 20) history = history.slice(0,20);
+  localStorage.setItem('uno_history', JSON.stringify(history));
+  resetScores();
+  showTab('history');
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  if(history.length === 0) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = history.map((h,i) => `
+    <div style="padding:12px 14px;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:6px"><i class="ti ti-clock" style="font-size:12px" aria-hidden="true"></i> ${h.date}</div>
+      ${h.results.map((r,ri) => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0">
+        <span>${ri===0?'<span class="winner-badge"><i class="ti ti-trophy" style="font-size:11px" aria-hidden="true"></i> '+r.name+'</span>':r.name}</span>
+        <strong>${r.score} pts</strong>
+      </div>`).join('')}
+    </div>
+  `).join('');
+}
+
+function setStatus(msg) {
+  document.getElementById('status-bar').textContent = msg;
+}
+
+function savePlayers() {
+  localStorage.setItem('uno_players', JSON.stringify(players));
+}
+
+renderPlayers();
+renderHistory();
+</script>
